@@ -1,0 +1,93 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isEmailVerified() {
+      return request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.email == "shahriar.sls.imsl@gmail.com";
+    }
+
+    function isCR() {
+      return isSignedIn() && (isAdmin() || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "cr");
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUser(data) {
+      return data.keys().hasAll(['name', 'email', 'studentId']) &&
+             data.name is string && data.name.size() <= 100 &&
+             data.email is string && data.email.size() <= 100 &&
+             data.studentId is string && data.studentId.size() <= 20;
+    }
+
+    function isValidNotice(data) {
+      return data.keys().hasAll(['title', 'content', 'authorId', 'authorName', 'createdAt']) &&
+             data.title is string && data.title.size() <= 200 &&
+             data.content is string && data.content.size() <= 5000 &&
+             data.authorId == request.auth.uid &&
+             data.authorName is string;
+    }
+
+    // --- Collections ---
+
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isSignedIn() && (isOwner(userId) || isAdmin());
+    }
+
+    match /notices/{noticeId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isEmailVerified() && isCR() && isValidNotice(request.resource.data);
+      allow update: if isSignedIn() && isEmailVerified() && (resource.data.authorId == request.auth.uid || isAdmin() || isCR());
+      allow delete: if isSignedIn() && (resource.data.authorId == request.auth.uid || isAdmin() || isCR());
+    }
+
+    match /schedule/{scheduleId} {
+      allow read: if isSignedIn();
+      allow write: if isCR();
+    }
+
+    match /academic/{academicId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+    
+    match /fests/{festId} {
+      allow read: if isSignedIn();
+      allow write: if isCR();
+    }
+
+    match /messages/{messageId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
+      allow update: if isSignedIn() && (
+        // Case 1: Edit message (only sender)
+        (resource.data.senderId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasAny(['text', 'updatedAt', 'isEdited'])) ||
+        // Case 2: Add/Remove reaction (anyone)
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']))
+      );
+      allow delete: if isSignedIn() && (resource.data.senderId == request.auth.uid || isAdmin());
+    }
+  }
+}

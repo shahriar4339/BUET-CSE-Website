@@ -1,0 +1,124 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Student information for Batch 25",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "studentId": { "type": "string" },
+        "photoURL": { "type": "string", "format": "uri" },
+        "role": { "type": "string", "enum": ["student", "cr", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "studentId"]
+    },
+    "Notice": {
+      "title": "Batch Notice",
+      "description": "Announcements for the batch",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "content", "authorId"]
+    },
+    "Schedule": {
+      "title": "Class Routine",
+      "description": "Daily class schedule",
+      "type": "object",
+      "properties": {
+        "day": { "type": "string" },
+        "name": { "type": "string" },
+        "time": { "type": "string" },
+        "room": { "type": "string" },
+        "teacher": { "type": "string" }
+      },
+      "required": ["day", "name", "time"]
+    },
+    "Academic": {
+      "title": "Academic Item",
+      "description": "Assignments and Projects",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "due": { "type": "string" },
+        "type": { "type": "string", "enum": ["Assignment", "Project"] },
+        "status": { "type": "string" },
+        "resources": { "type": "array" }
+      },
+      "required": ["title", "due", "type"]
+    },
+    "Message": {
+      "title": "Chat Message",
+      "description": "Real-time communication between batchmates",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderPhoto": { "type": "string", "format": "uri" },
+        "senderRole": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "replyTo": {
+          "type": "object",
+          "properties": {
+            "messageId": { "type": "string" },
+            "text": { "type": "string" },
+            "senderName": { "type": "string" }
+          }
+        },
+        "reactions": {
+          "type": "object",
+          "description": "Emoji as key, array of UIDs as value"
+        },
+        "isEdited": { "type": "boolean" }
+      },
+      "required": ["text", "senderId", "senderName"]
+    },
+    "Fest": {
+      "title": "Fest Event",
+      "description": "Information about upcoming festivals and events",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "date": { "type": "string" },
+        "location": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "date"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Batchmate profile data"
+    },
+    "/notices/{noticeId}": {
+      "schema": "Notice",
+      "description": "Global batch announcements"
+    },
+    "/schedule/{scheduleId}": {
+      "schema": "Schedule",
+      "description": "Class routine entries"
+    },
+    "/academic/{academicId}": {
+      "schema": "Academic",
+      "description": "Academic tracking items"
+    },
+    "/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Global batch chat messages"
+    },
+    "/fests/{festId}": {
+      "schema": "Fest",
+      "description": "Cultural and tech fest events"
+    }
+  }
+}

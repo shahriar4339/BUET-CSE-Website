@@ -1,0 +1,10 @@
+{
+  "name": "CSE 25 Hub",
+  "description": "A comprehensive batch management portal for CSE Batch 25 students featuring real-time notices, academic tracking, and schedules.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": [
+    "Authentication",
+    "Real-time Dashboard",
+    "Academic Management"
+  ]
+}
